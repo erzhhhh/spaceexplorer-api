@@ -81,7 +81,7 @@ class ArticleControllerTest {
 
         Pageable pageable = captor.getValue();
         assertThat(pageable.getPageNumber()).isZero();
-        assertThat(pageable.getPageSize()).isEqualTo(10);
+        assertThat(pageable.getPageSize()).isEqualTo(20);
         assertThat(pageable.getSort())
                 .isEqualTo(Sort.by(Sort.Direction.DESC, "publishedAt", "id"));
     }
