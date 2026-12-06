@@ -23,10 +23,10 @@ public class ArticleController {
         this.service = service;
     }
 
-    @GetMapping // get - не меняет состояние сервера. Тело не нужно
+    @GetMapping
     public SliceResponse<ArticleResponse> getByOffset(
             @ParameterObject
-            @PageableDefault(sort = {"publishedAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable
+            @PageableDefault(size = 20, sort = {"publishedAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return service.getByOffset(pageable);
     }
