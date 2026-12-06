@@ -15,20 +15,6 @@ import java.util.List;
 // и создаёт для них реализации. Ставить @Bean не надо, иначе получилось бы два.
 public interface ArticleRepository extends JpaRepository<Article, Long> {
 
-    //    select ... from article order by published_at desc limit 20 offset 0
-    //    select count(*) from article
-    //    Второй нужен, чтобы посчитать totalElements и totalPages в Page.
-    //    То есть каждая страница стоит на один запрос дороже.
-    //    Slice — он второй запрос не делает. Если общее количество клиенту не нужно, это бесплатная экономия вдвое.
-    //    findAllBy — это derived query: Spring Data строит SQL из имени метода. find → SELECT, All → все записи.
-    //    findAllBy — после By не написано ничего. Раз условий не задано, фильтровать нечего, и в SQL секция WHERE
-    //    просто не появляется. Запрос забирает все строки таблицы.
-    //    Твой репозиторий расширяет JpaRepository, а там уже есть готовый метод findAll(Pageable). Он возвращает Page,
-    //    а Page делает лишний COUNT(*).
-    //    Тебе нужен Slice, без подсчёта. Значит, надо объявить свой метод. Но назвать его findAll нельзя — конфликт с
-    //    унаследованным.
-    //    findAllBy — это способ получить другое имя, не меняя смысла запроса. By без условий после него работает как
-    //    пустой хвост: SQL остаётся тем же, а имя становится уникальным.
     Slice<Article> findAllBy(Pageable pageable);
 
     @Query(value = """
