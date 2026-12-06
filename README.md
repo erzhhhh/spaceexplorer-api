@@ -59,6 +59,11 @@ docker compose up -d db
 |---|---|---|
 | `GET` | `/api/articles` | list articles, offset pagination |
 | `GET` | `/api/v2/articles` | list articles, cursor pagination |
+| `GET` | `/api/favorites` | list favorites, newest first, offset pagination |
+| `GET` | `/api/favorites/{id}` | get one favorite |
+| `POST` | `/api/favorites` | add an article to favorites |
+| `PATCH` | `/api/favorites/{id}` | change the note of a favorite |
+| `DELETE` | `/api/favorites/{id}` | remove a favorite |
 | `POST` | `/api/admin/import` | trigger an import from SNAPI manually (requires the `X-Api-Key` header) |
 | `GET` | `/actuator/health` | application and database status |
 
@@ -89,6 +94,34 @@ Pass the `nextCursor` value as the `cursor` parameter to get the next page. When
 
 Parameters: `page` (defaults to 0), `size` (defaults to 20, max 100), `sort`. Articles are sorted by publication date, newest first.
 
+### Favorites
+
+Articles are read-only: they are a copy of SNAPI data, and the next import would overwrite any change a client made. Favorites are this service's own data, so they get the full set of operations.
+
+```bash
+curl -X POST http://localhost:8080/api/favorites \
+  -H "Content-Type: application/json" \
+  -d '{"articleId": 31842, "note": "Read later"}'
+```
+
+```json
+{
+  "id": 1,
+  "note": "Read later",
+  "createdAt": "2026-09-21T08:15:00Z",
+  "article": { "id": 31842, "title": "Starship completes eleventh flight test", "...": "..." }
+}
+```
+
+- `POST` returns `201 Created` with a `Location` header pointing to the new favorite. It returns `404` if the article does not exist and `409` if it is already in favorites.
+- `PATCH` takes `{"note": "..."}`; `null` clears the note. PATCH rather than PUT, because the article and creation time cannot be replaced.
+- `DELETE` returns `204 No Content`.
+- `note` is limited to 500 characters.
+
+An article can be in favorites only once. The service checks this before inserting, but the guarantee comes from a `UNIQUE` constraint in the database: two concurrent requests can both pass the check, and the constraint rejects the second insert, which the API turns into `409`.
+
+The list loads each favorite together with its article in one query (`@EntityGraph`), so a page of 20 favorites costs one SELECT, not 21.
+
 ### POST /api/admin/import
 
 Triggers an import without waiting for the schedule. The endpoint writes to the database and calls an external API, so it is closed with an API key:
@@ -114,8 +147,10 @@ The public article endpoints need no key.
 
 | Status | When |
 |---|---|
-| `400` | malformed cursor, or `size` outside 1–100 |
+| `400` | malformed cursor, `size` outside 1–100, or an invalid request body |
 | `401` | missing or wrong `X-Api-Key` on an admin endpoint |
+| `404` | the article or favorite does not exist |
+| `409` | the article is already in favorites |
 | `503` | SNAPI is unreachable during an import |
 
 ## Why two pagination styles
@@ -136,8 +171,8 @@ Integration tests need Docker running: they start PostgreSQL through Testcontain
 
 | Layer | Tooling | What is covered |
 |---|---|---|
-| Service | JUnit + Mockito | import logic and cursor assembly |
-| Repository | Testcontainers | SQL queries, ordering, cursor boundaries |
+| Service | JUnit + Mockito | import logic, cursor assembly, favorites rules |
+| Repository | Testcontainers | SQL queries, ordering, cursor boundaries, favorite constraints |
 | Controllers | `@WebMvcTest` | routes, parameters, JSON, error codes |
 | SNAPI client | `@RestClientTest` | outgoing request, response parsing, failures |
 | Import | `@SpringBootTest` | the transaction rolls back entirely on failure |

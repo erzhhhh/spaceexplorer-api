@@ -8,7 +8,12 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice // бин, чтобы Spring нашел его на старте + бин обслуживающий контроллеры
+// Это одно место, где исключения из контроллеров превращаются в HTTP-ответы. Благодаря ему ни контроллеры, ни сервисы
+// не знают про статусы 404 и 409. Сервис просто выбрасывает
+// ArticleNotFoundException, а какой HTTP-ответ из этого получится, решает обработчик.
+// @RestControllerAdvice включает в себя @Component, поэтому Spring находит класс при сканировании и создаёт бин.
+// @ControllerAdvice означает, что методы класса применяются ко всем контроллерам, а не к одному.
+@RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
@@ -30,6 +35,31 @@ public class GlobalExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
         problem.setTitle("Invalid cursor");
         problem.setDetail("The provided cursor is malformed.");
+        return problem;
+    }
+
+    // Что происходит, когда вылетает исключение
+    // На примере POST /api/favorites с несуществующей статьёй:
+    // - FavoriteService.create()  → throw new ArticleNotFoundException(999)
+    // - FavoriteController.create() — не ловит, исключение летит дальше
+    // - DispatcherServlet — ловит и спрашивает резолверы исключений
+    //   → ищет @ExceptionHandler, подходящий по типу исключения
+    //   → находит handleNotFound(...)
+    //   → вызывает его, получает ProblemDetail
+    //   → сериализует в JSON и пишет в ответ
+    @ExceptionHandler({ArticleNotFoundException.class, FavoriteNotFoundException.class})
+    public ProblemDetail handleNotFound(RuntimeException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        problem.setTitle("Not found");
+        problem.setDetail(e.getMessage());
+        return problem;
+    }
+
+    @ExceptionHandler(FavoriteAlreadyExistsException.class)
+    public ProblemDetail handleFavoriteAlreadyExists(FavoriteAlreadyExistsException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        problem.setTitle("Already in favorites");
+        problem.setDetail(e.getMessage());
         return problem;
     }
 }
