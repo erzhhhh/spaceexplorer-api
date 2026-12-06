@@ -15,6 +15,7 @@ import java.time.Instant;
 @Setter
 public class Article {
 
+    // GeneratedValue - не нужен, так как id приходит из стороннего сервиса, а не генерится в твоем приложении
     @Id
     private Long id;
 
