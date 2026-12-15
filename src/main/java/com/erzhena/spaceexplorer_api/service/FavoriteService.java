@@ -28,17 +28,20 @@ public class FavoriteService {
         this.articleRepository = articleRepository;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true) // Отключение snapshot и dirty checking
     public SliceResponse<FavoriteResponse> getByOffset(Pageable pageable) {
         Slice<FavoriteResponse> slices = favoriteRepository.findAllBy(pageable).map(FavoriteResponse::from);
         return SliceResponse.from(slices);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true) // Отключение snapshot и dirty checking
     public FavoriteResponse getById(Long id) {
         return FavoriteResponse.from(findOrThrow(id));
     }
 
+    // @Transactional можно не писать, тогда каждый запрос к базе выполнится в своей маленькой транзакции. Если оставить, то
+    // все три запроса идут через одно соединение БД и одну транзакцию
+    //
     // 1. Проверка статьи. articleRepository.findById(...): если статьи нет, выбрасывается ArticleNotFoundException, и GlobalExceptionHandler превращает его в 404.
     // 2. Быстрая проверка на дубль. existsByArticleId(...): если статья уже в избранном, выбрасывается FavoriteAlreadyExistsException, ответ 409.
     // 3. Создание сущности. new Favorite() с заполненными article и note. id выдаст база (IDENTITY + BIGSERIAL), createdAt заполнит Hibernate (@CreationTimestamp).

@@ -23,6 +23,11 @@ public class ArticleController {
         this.service = service;
     }
 
+    // "Дай мне страницу №5 по 20 элементов"
+    // Pageable — это интерфейс Spring Data. Он описывает, какую часть данных нужно получить: номер страницы, её размер и сортировку. Это запрос
+    // страницы. Данные возвращаются как Slice или Page.
+    // @ParameterObject — она нужна только для документации в Swagger - Swagger показывает поля объекта как отдельные query-параметры, а не как один параметр-объект.
+    // @PageableDefault задает значения на случай, если клиент параметры не прислал
     @GetMapping
     public SliceResponse<ArticleResponse> getByOffset(
             @ParameterObject

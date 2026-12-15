@@ -29,6 +29,9 @@ public class FavoriteController {
         this.service = service;
     }
 
+    // Метод возвращает список избранного страницами: по 20 записей, сначала новые.
+    // @ParameterObject — она нужна только для документации в Swagger - Swagger показывает поля объекта как отдельные query-параметры, а не как один параметр-объект.
+    // @PageableDefault задает значения на случай, если клиент параметры не прислал
     @GetMapping
     public SliceResponse<FavoriteResponse> getByOffset(
             @ParameterObject

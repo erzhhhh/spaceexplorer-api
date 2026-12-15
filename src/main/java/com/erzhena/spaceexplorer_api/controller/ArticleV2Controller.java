@@ -22,6 +22,12 @@ public class ArticleV2Controller {
         this.service = service;
     }
 
+    // «Дай статьи после этой»
+    // cursor — необязательный параметр. Без него клиент получает первую страницу (самые свежие статьи). Со строкой из предыдущего ответа — следующую.
+    // size — 20 по умолчанию, допустимо от 1 до 100. Если передать ?size=500, будет 400 Bad Request.
+    // @RequestParam — аннотация Spring, которая берёт значение из query-параметра URL и подставляет его в аргумент метода.
+    // Query-параметры — это то, что идёт после ?: GET /users?page=2&size=20
+    //                                                        ^^^^^^ ^^^^^^^
     @GetMapping
     public CursorResponse<ArticleResponse> getByCursor(
             @RequestParam(required = false) String cursor,

@@ -1,8 +1,13 @@
 services:
   db:
+    # В продакшене порт базы не открыт наружу. До базы может достучаться только приложение по внутренней сети.
     ports: !reset []
     environment:
+      # Пароль берётся из переменной окружения сервера (или из файла .env), а не захардкоженный dev.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+  redis:
+    ports: !reset []
 
   app:
     environment:
