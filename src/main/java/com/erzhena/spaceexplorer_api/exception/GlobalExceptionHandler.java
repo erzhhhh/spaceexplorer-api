@@ -62,4 +62,19 @@ public class GlobalExceptionHandler {
         problem.setDetail(e.getMessage());
         return problem;
     }
+
+    // Ответ «email уже занят» позволяет любому проверить, зарегистрирован ли конкретный человек. Это называется user enumeration
+    // Злоумышленник берёт базу из миллиона утёкших адресов, прогоняет их через вашу регистрацию и получает список тех,
+    // кто точно пользуется вашим сервисом. Дальше по этому списку идёт фишинг или перебор паролей
+    // Большие сервисы делают так: ответ на регистрацию всегда одинаковый, независимо от того, занята почта или нет: 200  "Мы
+    // отправили письмо на указанный адрес. Проверьте почту." А вот содержимое письма уже разное:
+    // Почта свободна → письмо со ссылкой «Подтвердите регистрацию».
+    // Почта занята → письмо вида «Кто-то пытался зарегистрироваться с вашим адресом. Если это были вы — вот ссылка для входа или восстановления пароля».
+    @ExceptionHandler(EmailAlreadyTakenException.class)
+    public ProblemDetail handleEmailAlreadyTaken(EmailAlreadyTakenException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        problem.setTitle("Email is already taken");
+        problem.setDetail(e.getMessage());
+        return problem;
+    }
 }
