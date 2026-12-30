@@ -13,3 +13,5 @@ services:
     environment:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       ADMIN_API_KEY: ${ADMIN_API_KEY}
+      # Секрет для подписи JWT. Если переменную не задать, приложение не стартует: SecurityConfig требует минимум 32 байта.
+      JWT_SECRET: ${JWT_SECRET}

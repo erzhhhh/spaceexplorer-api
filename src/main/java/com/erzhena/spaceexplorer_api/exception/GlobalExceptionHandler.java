@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -75,6 +77,29 @@ public class GlobalExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.CONFLICT);
         problem.setTitle("Email is already taken");
         problem.setDetail(e.getMessage());
+        return problem;
+    }
+
+    // 401 и 403 приходят сюда не из контроллеров, а из фильтров Spring Security: SecurityConfig передаёт их
+    // в HandlerExceptionResolver, а тот находит эти методы так же, как любые другие @ExceptionHandler.
+    //
+    // 401 называется Unauthorized, хотя по смыслу это «не аутентифицирован»: историческая путаница в HTTP.
+    // Текст ответа общий и не повторяет e.getMessage(): клиенту достаточно знать, что токен нужен или не подошёл.
+    // Подробности (истёк, неверная подпись) уже есть в заголовке WWW-Authenticate.
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail handleAuthentication(AuthenticationException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED);
+        problem.setTitle("Unauthorized");
+        problem.setDetail("A valid bearer token is required to access this resource.");
+        return problem;
+    }
+
+    // 403 Forbidden: кто ты, известно, но это действие тебе не разрешено. Понадобится на шаге 7 для роли ADMIN.
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
+        problem.setTitle("Forbidden");
+        problem.setDetail("You do not have permission to access this resource.");
         return problem;
     }
 }

@@ -1,5 +1,6 @@
 package com.erzhena.spaceexplorer_api.controller;
 
+import com.erzhena.spaceexplorer_api.config.SecurityConfig;
 import com.erzhena.spaceexplorer_api.dto.ArticleResponse;
 import com.erzhena.spaceexplorer_api.dto.SliceResponse;
 import com.erzhena.spaceexplorer_api.service.ArticleService;
@@ -7,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -20,7 +22,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+// Что делает @WebMvcTest - он запускает не всё приложение, а только маленький кусок: контроллер и то, что рядом с ним
+// (GlobalExceptionHandler, фильтры). Так тесты работают быстро.
+// SecurityConfig в этот кусок не попадает. Это класс с @Configuration, а такие @WebMvcTest пропускает, тогда Spring ставит
+// охранника по умолчанию, у которого правило одно: «не пускать никого».
+// @Import(SecurityConfig.class) говорит тесту: «возьми ещё и наши правила». Теперь в тесте охранник тот же, что и в настоящем
+// приложении: статьи открыты, избранное требует пропуск.
 @WebMvcTest(ArticleController.class)
+@Import(SecurityConfig.class)
 class ArticleControllerTest {
 
     @Autowired
